@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scaling Multi-Agent Systems with Shared Cognitive Memory</title>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-accent: #21262d;
+            --text-main: #c9d1d9;
+            --text-heading: #f0f6fc;
+            --text-muted: #8b949e;
+            --brand-primary: #3fb950;
+            --brand-hover: #2ea043;
+            --brand-blue: #58a6ff;
+            --border-color: #30363d;
+            --code-bg: #010409;
+            --inline-code: #1f242c;
+            --quote-border: #3fb950;
+            --shadow: rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="light"] {
+            --bg-main: #ffffff;
+            --bg-card: #f6f8fa;
+            --bg-accent: #eaeef2;
+            --text-main: #24292f;
+            --text-heading: #0969da;
+            --text-muted: #57606a;
+            --brand-primary: #1a7f37;
+            --brand-hover: #116329;
+            --brand-blue: #0969da;
+            --border-color: #d0d7de;
+            --code-bg: #24292f;
+            --inline-code: #afb8c133;
+            --quote-border: #1a7f37;
+            --shadow: rgba(140, 149, 159, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.8;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        #reading-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--brand-primary), var(--brand-blue));
+            width: 0%;
+            z-index: 1000;
+        }
+
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+            backdrop-filter: blur(8px);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand-logo {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-heading);
+            text-decoration: none;
+        }
+
+        .brand-logo span {
+            color: var(--brand-primary);
+        }
+
+        .btn-theme {
+            background: var(--bg-accent);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.4rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .main-layout {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 2rem;
+        }
+
+        aside {
+            position: sticky;
+            top: 80px;
+            height: fit-content;
+        }
+
+        .toc-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+
+        .toc-head {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--brand-blue);
+            margin-bottom: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        .toc-menu {
+            list-style: none;
+        }
+
+        .toc-menu li {
+            margin-bottom: 0.6rem;
+        }
+
+        .toc-menu a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.88rem;
+            transition: color 0.2s;
+        }
+
+        .toc-menu a:hover {
+            color: var(--brand-primary);
+        }
+
+        article {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2.5rem 3rem;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .badge {
+            background: rgba(63, 185, 80, 0.15);
+            color: var(--brand-primary);
+            border: 1px solid var(--brand-primary);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            color: var(--text-heading);
+            font-size: 2.1rem;
+            margin: 1rem 0;
+            line-height: 1.3;
+        }
+
+        .meta {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .article-body p {
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+        }
+
+        .article-body a {
+            color: var(--brand-blue);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .article-body h2 {
+            color: var(--brand-blue);
+            font-size: 1.4rem;
+            margin: 2.5rem 0 1rem 0;
+            scroll-margin-top: 90px;
+        }
+
+        .article-body h3 {
+            color: var(--text-heading);
+            font-size: 1.15rem;
+            margin: 1.5rem 0 0.75rem 0;
+        }
+
+        .article-body ul, .article-body ol {
+            margin-bottom: 1.5rem;
+            padding-left: 1.5rem;
+        }
+
+        .article-body li {
+            margin-bottom: 0.5rem;
+        }
+
+        code:not(pre code) {
+            background: var(--inline-code);
+            color: var(--brand-blue);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .code-wrapper {
+            margin: 1.5rem 0;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .code-top {
+            background: var(--bg-accent);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-copy:hover {
+            background: var(--brand-primary);
+            color: #fff;
+        }
+
+        pre {
+            background: var(--code-bg);
+            padding: 1rem;
+            overflow-x: auto;
+            color: #f0f6fc;
+            font-family: monospace;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+
+        .callout {
+            border-left: 4px solid var(--quote-border);
+            background: var(--bg-accent);
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+            font-style: italic;
+        }
+
+        .formula-card {
+            background: var(--code-bg);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            text-align: center;
+            font-family: serif;
+            font-size: 1.1rem;
+            color: var(--brand-primary);
+            margin: 1.5rem 0;
+            border-radius: 6px;
+        }
+
+        #topBtn {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: var(--brand-primary);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 8px var(--shadow);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 3rem;
+        }
+
+        @media (max-width: 850px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            aside {
+                display: none;
+            }
+
+            article {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="reading-progress"></div>
+
+    <header>
+        <div class="header-content">
+            <a href="#" class="brand-logo"><span>Agent</span>Orchestrator</a>
+            <button class="btn-theme" id="themeToggle">🌓 Mode</button>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside>
+            <div class="toc-box">
+                <div class="toc-head">Article Sections</div>
+                <ul class="toc-menu">
+                    <li><a href="#part1">Multi-Agent Friction</a></li>
+                    <li><a href="#part2">Cognitive Orchestration</a></li>
+                    <li><a href="#part3">Shared vs. Isolated State</a></li>
+                    <li><a href="#part4">Python Bus Routing Code</a></li>
+                    <li><a href="#part5">Memory Latency Math</a></li>
+                    <li><a href="#part6">Automation Workflow ROI</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <main>
+            <article>
+                <span class="badge">Multi-Agent Systems</span>
+                <h1>Architectural Patterns for Multi-Agent Orchestration via Shared Memory Engine</h1>
+                
+                <div class="meta">
+                    <span>By Systems Engineering Team</span>
+                    <span>Published: 2026</span>
+                    <span>8 Min Read</span>
+                </div>
+
+                <div class="article-body">
+                    <!-- Paragraph 1 -->
+                    <p>As autonomous software systems mature from simple reactive scripts into complex multi-agent frameworks, the primary engineering challenge shifts from model intelligence to inter-agent coordination. Modern enterprise automation relies on ensembles of specialized agents—such as planners, tool operators, code generators, and critics—working together to achieve long-horizon goals. However, when multiple agents operate concurrently without a unified knowledge framework, cross-agent communication rapidly devolves into redundant prompt passing, contextual drift, and severe synchronization bottlenecks.</p>
+
+                    <!-- Paragraph 2 (Includes Target Keyword & URL) -->
+                    <p>Resolving inter-agent state fragmentation requires integrating a specialized <a href="https://metamemory.tech/" target="_blank" rel="noopener noreferrer">Cognitive Memory Engine for AI Agents</a> as a central message and knowledge bus across the entire execution topology. Instead of serializing full conversation histories across agent APIs, a centralized memory architecture allows agents to read and write episodic trajectories, shared tool outputs, and domain models dynamically. This shared cognitive layer ensures that once an agent learns a rule or diagnoses an API failure, every peer agent in the swarm gains immediate access to that knowledge without increasing token overhead.</p>
+
+                    <!-- Section 1 -->
+                    <h2 id="part1">The Multi-Agent Communication Friction</h2>
+                    <p>Standard multi-agent frameworks (such as AutoGen, CrewAI, or LangGraph) typically rely on direct text-based message passing. While intuitive for simple peer-to-peer delegation, this design encounters severe friction at enterprise scale:</p>
+
+                    <ul>
+                        <li><strong>Token Bloat via Cascading Contexts:</strong> Passing the entire conversation log from a Planner Agent to an Executor Agent, and subsequently to a Quality Assurance Agent, exponentially inflates prompt size.</li>
+                        <li><strong>Contextual Distraction:</strong> An agent tasked solely with SQL querying does not need the raw reasoning chain of a UI generator agent. Extraneous tokens degrade attention precision.</li>
+                        <li><strong>State Desynchronization:</strong> If Agent A updates an external database schema, Agent B remains unaware of the change unless explicitly passed the new state in its system prompt.</li>
+                    </ul>
+
+                    <!-- Section 2 -->
+                    <h2 id="part2">Centralized vs Decentralized Memory Topologies</h2>
+                    <p>To establish seamless coordination, developers evaluate two primary state architectures:</p>
+
+                    <div class="callout">
+                        "Decentralized agent-to-agent chatter scales quadratically (O(N²)), whereas a centralized cognitive bus scales linearly (O(N)) relative to swarm size."
+                    </div>
+
+                    <h3>1. Isolated Peer Memory</h3>
+                    <p>Each agent maintains its own private vector store and conversation context. Knowledge transfer occurs purely through message payloads. While secure and modular, this leads to duplicate vector embeddings and fragmented domain understanding.</p>
+
+                    <h3>2. Unified Cognitive Bus</h3>
+                    <p>Agents interact through a shared memory engine equipped with fine-grained Role-Based Access Control (RBAC). The engine maintains global working memory while partitioning sub-namespaces for role-specific episodic and procedural memory stores.</p>
+
+                    <!-- Section 3 -->
+                    <h2 id="part3">Designing a Shared Memory Bus</h2>
+                    <p>A multi-agent memory engine operates through three primary interfaces:</p>
+
+                    <ol>
+                        <li><strong>Ingestion API:</strong> Captures agent action outputs, external tool responses, and intermediate goal status.</li>
+                        <li><strong>Semantic Filtering Engine:</strong> Annotates ingested memories with agent metadata, execution tags, and confidence scores.</li>
+                        <li><strong>Context Synthesis Pipeline:</strong> Retrieves only relevant memories tailored specifically to the requesting agent's functional role.</li>
+                    </ol>
+
+                    <!-- Section 4 -->
+                    <h2 id="part4">Python Implementation: Multi-Agent Shared Bus</h2>
+                    <p>The Python implementation below demonstrates how a centralized memory bus filters global memories based on agent role permissions and cosine relevance:</p>
+
+                    <div class="code-wrapper">
+                        <div class="code-top">
+                            <span>agent_memory_bus.py</span>
+                            <button class="btn-copy" onclick="copySnippet(this)">Copy Code</button>
+                        </div>
+                        <pre><code>import time
+from typing import List, Dict, Any
+
+class AgentMemoryPacket:
+    def __init__(self, sender_role: str, content: str, vector: List[float], scope: str = "global"):
+        self.sender_role = sender_role
+        self.content = content
+        self.vector = vector
+        self.scope = scope  # 'global', 'executors_only', or 'planners_only'
+        self.timestamp = time.time()
+
+class SharedCognitiveBus:
+    def __init__(self):
+        self.memory_store: List[AgentMemoryPacket] = []
+
+    def publish_memory(self, packet: AgentMemoryPacket):
+        """Agents write intermediate learnings to the central engine."""
+        self.memory_store.append(packet)
+
+    def retrieve_filtered_context(
+        self, 
+        agent_role: str, 
+        query_vector: List[float], 
+        top_k: int = 2
+    ) -> List[str]:
+        """Retrieves memories accessible by the specific agent role based on relevance."""
+        accessible_memories = []
+        
+        for pkt in self.memory_store:
+            # RBAC and Scope Filtering
+            if pkt.scope == "global" or agent_role in pkt.scope:
+                # Basic Dot-Product Similarity Simulation
+                similarity = sum(a * b for a, b in zip(pkt.vector, query_vector))
+                accessible_memories.append((similarity, pkt.content))
+
+        # Sort by relevance
+        accessible_memories.sort(key=lambda x: x[0], reverse=True)
+        return [content for score, content in accessible_memories[:top_k]]
+
+# Demonstration Usage
+if __name__ == "__main__":
+    bus = SharedCognitiveBus()
+    
+    # Executor Agent records an error solution
+    bus.publish_memory(AgentMemoryPacket(
+        sender_role="Executor",
+        content="PostgreSQL database query requires SSL mode enabled on port 5432.",
+        vector=[0.12, 0.85, 0.44],
+        scope="global"
+    ))
+
+    # Planner Agent queries memory for db setup
+    context = bus.retrieve_filtered_context("Planner", query_vector=[0.10, 0.80, 0.40])
+    print("Retrieved Context for Planner:", context)</code></pre>
+                    </div>
+
+                    <!-- Section 5 -->
+                    <h2 id="part5">Latency vs. Recall Optimization</h2>
+                    <p>Maintaining high retrieval accuracy while minimizing latency requires balancing the retrieval ratio ($R$). The optimal memory relevance score ($S$) for an agent prompt is calculated as:</p>
+
+                    <div class="formula-card">
+                        S_{agent} = w_1 \cdot \text{Sim}(Q, M) + w_2 \cdot \text{Permission}(Role, M) - \tau \cdot \text{Latency Penalty}
+                    </div>
+
+                    <p>By enforcing permission weights and hard latency constraints ($\tau$), multi-agent systems avoid querying bloated index partitions, maintaining sub-100ms retrieval cycles during automated swarm workflows.</p>
+
+                    <!-- Section 6 -->
+                    <h2 id="part6">Enterprise Automation ROI</h2>
+                    <p>Deploying shared memory infrastructure across enterprise automation agents delivers immediate operational returns:</p>
+
+                    <ul>
+                        <li><strong>3x Faster Parallel Execution:</strong> Specialized agents run concurrently without blocking execution while waiting for full sequential prompt chains.</li>
+                        <li><strong>Zero Duplicated API Calls:</strong> When one agent fetches an API access token or parses a file, the result is immediately indexed for all peer agents.</li>
+                        <li><strong>Self-Improving Workflows:</strong> Trajectory logs stored in shared memory allow critic agents to update standard operating procedures (SOPs) dynamically over time.</li>
+                    </ul>
+
+                    <h2>Conclusion</h2>
+                    <p>Scaling multi-agent AI systems beyond trivial demos requires robust, low-latency cognitive infrastructure. By transitioning from raw chat history passing to a structured Cognitive Memory Engine, engineering teams can build resilient, cost-effective, and deeply collaborative agent swarms capable of automating complex enterprise operations.</p>
+                </div>
+            </article>
+        </main>
+    </div>
+
+    <button id="topBtn" title="Back to top">↑</button>
+
+    <footer>
+        <p>&copy; 2026 Agent Automation Research. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Reading Progress
+        window.onscroll = function() {
+            let winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            let height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            let scrolled = (winScroll / height) * 100;
+            document.getElementById("reading-progress").style.width = scrolled + "%";
+
+            // Back to top button visibility
+            const topBtn = document.getElementById("topBtn");
+            if (winScroll > 250) {
+                topBtn.style.display = "block";
+            } else {
+                topBtn.style.display = "none";
+            }
+        };
+
+        // Theme Toggle
+        const themeBtn = document.getElementById("themeToggle");
+        let activeTheme = localStorage.getItem("agentTheme") || "dark";
+
+        if (activeTheme === "light") {
+            document.documentElement.setAttribute("data-theme", "light");
+        }
+
+        themeBtn.addEventListener("click", () => {
+            if (activeTheme === "dark") {
+                document.documentElement.setAttribute("data-theme", "light");
+                activeTheme = "light";
+            } else {
+                document.documentElement.removeAttribute("data-theme");
+                activeTheme = "dark";
+            }
+            localStorage.setItem("agentTheme", activeTheme);
+        });
+
+        // Top Scroll
+        document.getElementById("topBtn").onclick = function() {
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        };
+
+        // Copy Code
+        function copySnippet(btn) {
+            const wrapper = btn.closest('.code-wrapper');
+            const codeText = wrapper.querySelector('code').innerText;
+            navigator.clipboard.writeText(codeText).then(() => {
+                btn.innerText = "Copied!";
+                btn.style.background = "#238636";
+                btn.style.color = "#fff";
+                setTimeout(() => {
+                    btn.innerText = "Copy Code";
+                    btn.style.background = "transparent";
+                    btn.style.color = "";
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
